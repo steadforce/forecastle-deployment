@@ -1,0 +1,55 @@
+suite: forecastle HTTPRoute for the Gateway API
+release:
+  name: forecastle
+templates:
+  - httproute.yaml
+tests:
+  - it: routes the applications host through the gateway to the forecastle Service
+    capabilities: &httpRouteCapabilities
+      apiVersions:
+        - gateway.networking.k8s.io/v1/HTTPRoute
+    set:
+      subDomain: test-subdomain
+      global:
+        acme:
+          domain: test.domain.com
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: HTTPRoute
+      - equal:
+          path: spec.parentRefs[0].name
+          value: gateway
+      - equal:
+          path: spec.parentRefs[0].namespace
+          value: envoy-gateway-system
+      - equal:
+          path: spec.parentRefs[0].sectionName
+          value: https
+      - equal:
+          path: spec.hostnames
+          value:
+            - test-subdomain.test.domain.com
+      - equal:
+          path: spec.rules[0].backendRefs[0].name
+          value: forecastle
+      - equal:
+          path: spec.rules[0].backendRefs[0].port
+          value: 80
+
+  - it: is omitted without the Gateway API
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: serves applications.k8s06-dev.steadforce.com on sf-k8s06-dev
+    capabilities: *httpRouteCapabilities
+    values:
+      - ../values-subchart-overrides.yaml
+      - ../values-development.yaml
+      - ../values-sf-k8s06-dev.yaml
+    asserts:
+      - equal:
+          path: spec.hostnames[0]
+          value: applications.k8s06-dev.steadforce.com

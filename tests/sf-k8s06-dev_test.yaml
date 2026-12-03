@@ -1,0 +1,22 @@
+suite: forecastle of sf-k8s06-dev
+release:
+  name: forecastle
+  namespace: forecastle
+templates:
+  - charts/forecastle/templates/configmap.yaml
+values:
+  - ../values-subchart-overrides.yaml
+  - ../values-development.yaml
+  - ../values-sf-k8s06-dev.yaml
+tests:
+  - it: lists the applications of the cluster by hand and keeps the dashboard's look
+    asserts:
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: 'title: STEADFORCE APPS'
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: 'url: https://argocd\.k8s06-dev\.steadforce\.com'
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: 'url: https://conduktor\.k8s06-dev\.steadforce\.com'

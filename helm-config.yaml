@@ -1,0 +1,13 @@
+# Configuration of the hydration pipeline to render the manifests for the different environments. Only the clusters
+# that load their manifests from the branch environments/<cluster> are here: the others render the chart themselves
+# with value files configured outside this repository.
+releaseName: &name forecastle
+namespace: *name
+environments:
+  sf-k8s06-dev:
+    apis:
+    - gateway.networking.k8s.io/v1/HTTPRoute
+    valueFiles:
+    - values-subchart-overrides.yaml
+    - values-development.yaml
+    - values-sf-k8s06-dev.yaml

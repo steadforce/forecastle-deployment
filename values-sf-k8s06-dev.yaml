@@ -1,0 +1,19 @@
+global:
+  acme:
+    domain: k8s06-dev.steadforce.com
+
+# The cluster has no Ingresses, its applications are behind HTTPRoutes of the Gateway API, which Forecastle doesn't
+# discover: the dashboard lists them by hand.
+forecastle:
+  forecastle:
+    config:
+      customApps:
+      - name: Argo CD
+        group: Platform
+        url: https://argocd.k8s06-dev.steadforce.com
+      - name: Grafana
+        group: Platform
+        url: https://cluster-grafana.k8s06-dev.steadforce.com
+      - name: Conduktor Console
+        group: Streaming
+        url: https://conduktor.k8s06-dev.steadforce.com
