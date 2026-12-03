@@ -1,0 +1,34 @@
+---
+# Source: forecastle/charts/forecastle/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: forecastle
+  namespace: forecastle
+  labels:
+    app: forecastle
+    group: com.stakater.platform
+    provider: stakater
+    version: "v1.0.159"
+    chart: "forecastle-v1.0.159"
+    release: "forecastle"
+    heritage: "Helm"
+data:
+  config.yaml: |-
+    crdEnabled: true
+    customApps:
+    - group: Platform
+      name: Argo CD
+      url: https://argocd.k8s06-dev.steadforce.com
+    - group: Platform
+      name: Grafana
+      url: https://cluster-grafana.k8s06-dev.steadforce.com
+    - group: Streaming
+      name: Conduktor Console
+      url: https://conduktor.k8s06-dev.steadforce.com
+    headerBackground: '#0a283c'
+    headerForeground: '#05AB7F'
+    namespaceSelector:
+      any: true
+      matchNames: []
+    title: STEADFORCE APPS
