@@ -6,5 +6,26 @@
   ],
   "postUpdateOptions": [
     "helmUpdateSubChartArchives"
+  ],
+  "packageRules": [
+    {
+      "matchManagers": [
+        "github-actions"
+      ],
+      "automerge": true,
+      "automergeStrategy": "squash"
+    },
+    {
+      "description": "One pull request for each minor and each major version of the forecastle chart, not only for the newest",
+      "matchManagers": [
+        "helmv3"
+      ],
+      "matchPackageNames": [
+        "forecastle"
+      ],
+      "separateMajorMinor": true,
+      "separateMultipleMajor": true,
+      "separateMultipleMinor": true
+    }
   ]
 }
