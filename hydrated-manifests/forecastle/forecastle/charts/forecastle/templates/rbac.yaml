@@ -13,6 +13,7 @@ metadata:
     heritage: "Helm"
   name: forecastle
   namespace: forecastle
+
 ---
 # Source: forecastle/charts/forecastle/templates/rbac.yaml
 kind: ClusterRole
@@ -46,6 +47,7 @@ rules:
 - apiGroups: ["forecastle.stakater.com"]
   resources: ["forecastleapps"]
   verbs: ["get", "list"]
+
 ---
 # Source: forecastle/charts/forecastle/templates/rbac.yaml
 apiVersion: rbac.authorization.k8s.io/v1
@@ -68,3 +70,4 @@ subjects:
 - kind: ServiceAccount
   name: forecastle
   namespace: forecastle
+
