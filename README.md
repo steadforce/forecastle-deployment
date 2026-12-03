@@ -73,7 +73,8 @@ combinations, and so does the rendering example below, except for `sf-k8s06-dev`
 
 The dashboard discovers apps through Ingresses and `ForecastleApp` resources. `sf-k8s06-dev` has neither, its
 applications are behind `HTTPRoute`s, so `values-sf-k8s06-dev.yaml` lists them in `customApps`: add an entry there when
-a new application with a web interface comes to that cluster.
+a new application with a web interface comes to that cluster, with the `icon` the application serves itself (its favicon
+or logo), so that the browser doesn't load it from a third party.
 
 ## Hydration
 
