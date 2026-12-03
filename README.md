@@ -78,12 +78,22 @@ or logo), so that the browser doesn't load it from a third party.
 
 ## Hydration
 
-`helm-config.yaml` lists the clusters that load their manifests from the branch `environments/<cluster>`, now only
-`sf-k8s06-dev`. A push to `main` runs `.github/workflows/helm-hydration.yaml`, which renders each environment with its
-value files and the listed APIs (`helm template --include-crds`), and opens a pull request into
-`environments/<cluster>`. Merge it after reviewing the diff, Argo CD deploys from that branch. A new cluster that
-should load hydrated manifests needs an entry in `helm-config.yaml`, with `gateway.networking.k8s.io/v1/HTTPRoute`
-in `apis` if it has the Gateway API.
+`helm-config.yaml` lists the clusters that load their manifests from the branch `environments/<cluster>`: `local`,
+`sf-k8s01-dev`, `sf-k8s01-prod`, `sf-k8s03-dev`, `sf-k8s04-dev`, `sf-k8s05-dev` and `sf-k8s06-dev`. A push to `main`
+runs `.github/workflows/helm-hydration.yaml`, which renders each environment with its value files and the listed APIs
+(`helm template --include-crds`), and opens a pull request into `environments/<cluster>`. Merge it after reviewing the
+diff, Argo CD deploys from that branch. A new cluster that should load hydrated manifests needs an entry in
+`helm-config.yaml`, with `gateway.networking.k8s.io/v1/HTTPRoute` in `apis` if it has the Gateway API and
+`networking.istio.io/v1beta1/VirtualService` if it has Istio.
+
+The value files of an environment are the ones Argo CD used before the move, in the same order: the overrides of the
+subchart, the file of the stage (`values-local.yaml`, `values-development.yaml`, `values-production.yaml`) and the file
+of the cluster, where one exists.
+
+Rendering by the pipeline (Helm 3.19) differs from rendering by Argo CD (Helm 4) in one point: Helm 4 writes
+`instanceName: null` into the `config.yaml` of the ConfigMap `forecastle`, Helm 3 leaves the key out. Forecastle treats
+both alike, but the checksum annotation of the Deployment changes, so the pod restarts once when a cluster moves to the
+hydrated manifests.
 
 ## Rendering
 
