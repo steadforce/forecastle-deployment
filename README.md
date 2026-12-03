@@ -1,7 +1,8 @@
 # Forecastle Deployment
 
 Umbrella Helm chart that packages and configures [Forecastle](https://github.com/stakater/Forecastle), the
-Steadforce application dashboard, and exposes it through Istio.
+Steadforce application dashboard, and exposes it through Istio or, on clusters with the Gateway API, through an
+`HTTPRoute`.
 
 > [!IMPORTANT]
 > Never install the content of this repository on our clusters manually. Deployment is fully managed by Argo CD.
@@ -18,6 +19,11 @@ Steadforce application dashboard, and exposes it through Istio.
   Service on port `80`, with an HSTS response header. The `VirtualService` is rendered only when the
   `networking.istio.io/v1beta1/VirtualService` API is available. The `applications-acme-gateway` it references in
   the ingress gateway namespace is not part of this chart.
+- On clusters with the Gateway API (`gateway.networking.k8s.io/v1/HTTPRoute`), such as `sf-k8s06-dev`, the
+  `forecastle` `HTTPRoute` serves the same `applications.<domain>` host through the `gateway` Gateway in
+  `envoy-gateway-system`, which holds the wildcard certificate. It is attached to the `https` listener only: requests
+to `http://` get the 301 redirect to https that `envoy-gateway-deployment` serves for every host. It is rendered only
+when that API is available.
 
 ## Prerequisites
 
@@ -37,10 +43,12 @@ All commands run from the repository root.
 | `values-local.yaml` | Zero CPU and memory requests and zero CPU limit for the local cluster. |
 | `values-development.yaml`, `values-production.yaml` | ACME domains of `sf-k8s01-dev` and `sf-k8s01-prod`. |
 | `values-sf-k8s03-dev.yaml`, `values-sf-k8s04-dev.yaml`, `values-sf-k8s05-dev.yaml` | ACME domains of `sf-k8s03-dev`, `sf-k8s04-dev`, and `sf-k8s05-dev`, each layered on top of `values-development.yaml`. |
-| `templates/` | The release `Namespace` and the `applications-acme` `VirtualService`. |
+| `values-sf-k8s06-dev.yaml` | ACME domain of `sf-k8s06-dev`, and the applications its dashboard lists by hand (`customApps`). |
+| `helm-config.yaml` | Environments that the hydration pipeline renders to the branches `environments/<cluster>`. |
+| `templates/` | The release `Namespace`, the `applications-acme` `VirtualService` and the `forecastle` `HTTPRoute`. |
 | `tests/` | Helm unittest suites, with git-ignored snapshots. |
 | `renovate.json` | Renovate configuration for this repository. |
-| `.github/workflows/` | CI workflows for unit tests and secret scanning. |
+| `.github/workflows/` | CI workflows for unit tests, secret scanning and hydration. |
 
 > [!NOTE]
 > `values-subchart-overrides.yaml` is kept separate from the environment value files so that unit tests can catch
@@ -49,8 +57,9 @@ All commands run from the repository root.
 
 ## Environments
 
-Argo CD renders the chart for each cluster. Its value files are configured outside this repository; the unit
-tests and the rendering example below use these combinations:
+Argo CD renders the chart for each cluster. Its value files are configured outside this repository, except for
+`sf-k8s06-dev`, which loads the manifests the hydration pipeline renders (see Hydration). The unit tests use these
+combinations, and so does the rendering example below, except for `sf-k8s06-dev` (it has the Gateway API, not Istio):
 
 | Cluster | Value Files |
 | --- | --- |
@@ -60,6 +69,20 @@ tests and the rendering example below use these combinations:
 | `sf-k8s03-dev` | `values-subchart-overrides.yaml`, `values-development.yaml`, `values-sf-k8s03-dev.yaml` |
 | `sf-k8s04-dev` | `values-subchart-overrides.yaml`, `values-development.yaml`, `values-sf-k8s04-dev.yaml` |
 | `sf-k8s05-dev` | `values-subchart-overrides.yaml`, `values-development.yaml`, `values-sf-k8s05-dev.yaml` |
+| `sf-k8s06-dev` | `values-subchart-overrides.yaml`, `values-development.yaml`, `values-sf-k8s06-dev.yaml` |
+
+The dashboard discovers apps through Ingresses and `ForecastleApp` resources. `sf-k8s06-dev` has neither, its
+applications are behind `HTTPRoute`s, so `values-sf-k8s06-dev.yaml` lists them in `customApps`: add an entry there when
+a new application with a web interface comes to that cluster.
+
+## Hydration
+
+`helm-config.yaml` lists the clusters that load their manifests from the branch `environments/<cluster>`, now only
+`sf-k8s06-dev`. A push to `main` runs `.github/workflows/helm-hydration.yaml`, which renders each environment with its
+value files and the listed APIs (`helm template --include-crds`), and opens a pull request into
+`environments/<cluster>`. Merge it after reviewing the diff, Argo CD deploys from that branch. A new cluster that
+should load hydrated manifests needs an entry in `helm-config.yaml`, with `gateway.networking.k8s.io/v1/HTTPRoute`
+in `apis` if it has the Gateway API.
 
 ## Rendering
 
@@ -93,6 +116,9 @@ Render the manifests of every cluster into the git-ignored `_render_output/<clus
      done
    '
 ```
+
+To render `sf-k8s06-dev` the same way, use `-a gateway.networking.k8s.io/v1/HTTPRoute` instead, with
+`values-development.yaml,values-sf-k8s06-dev.yaml`.
 
 `-a networking.istio.io/v1beta1/VirtualService` makes the `VirtualService` render, as it does on clusters with
 Istio installed.

@@ -1,0 +1,31 @@
+{{- if .Capabilities.APIVersions.Has "gateway.networking.k8s.io/v1/HTTPRoute" }}
+# Where the cluster has the Gateway API (Envoy Gateway) instead of Istio: the dashboard at
+# <subDomain>.<acme domain>, through the Gateway of envoy-gateway-deployment, which has the wildcard certificate. With
+# the defaults the API server sets, which Argo CD would otherwise show as a difference.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: forecastle
+spec:
+  parentRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: gateway
+    namespace: envoy-gateway-system
+    # Only the https listener. The http listener takes routes of its own namespace only, where the redirect to https for
+    # every host (HTTPRoute http-to-https of envoy-gateway-deployment) is.
+    sectionName: https
+  hostnames:
+  - {{ .Values.subDomain }}.{{ .Values.global.acme.domain }}
+  rules:
+  - backendRefs:
+    - group: ""
+      kind: Service
+      name: forecastle
+      port: 80
+      weight: 1
+    matches:
+    - path:
+        type: PathPrefix
+        value: /
+{{- end }}
