@@ -18,12 +18,15 @@ data:
     crdEnabled: true
     customApps:
     - group: Platform
+      icon: https://argocd.k8s06-dev.steadforce.com/assets/images/logo.png
       name: Argo CD
       url: https://argocd.k8s06-dev.steadforce.com
     - group: Platform
+      icon: https://cluster-grafana.k8s06-dev.steadforce.com/public/img/grafana_icon.svg
       name: Grafana
       url: https://cluster-grafana.k8s06-dev.steadforce.com
     - group: Streaming
+      icon: https://conduktor.k8s06-dev.steadforce.com/favicon.ico
       name: Conduktor Console
       url: https://conduktor.k8s06-dev.steadforce.com
     headerBackground: '#0a283c'
