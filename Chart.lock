@@ -1,6 +1,6 @@
 dependencies:
 - name: forecastle
   repository: https://stakater.github.io/stakater-charts
-  version: v1.0.159
-digest: sha256:459e3cce7ee116e957c805cfc617a0fdb9f60c0b17dffff33c4511df39c02b26
-generated: "2025-08-19T03:44:07.282214038Z"
+  version: 1.3.0
+digest: sha256:caa7545b2b296a7ba0856b6010b5c7a41fcfa0c8a2007a2d6f8133ddebb44c88
+generated: "2026-12-03T11:09:45.82015711Z"
