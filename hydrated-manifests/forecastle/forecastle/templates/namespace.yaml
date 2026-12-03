@@ -1,9 +1,0 @@
----
-# Source: forecastle/templates/namespace.yaml
-apiVersion: v1
-kind: Namespace
-metadata:
-  labels:
-    istio-injection: enabled
-    name: "forecastle"
-  name: "forecastle"
