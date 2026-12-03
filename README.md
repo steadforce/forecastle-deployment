@@ -141,8 +141,9 @@ failures go to `STEADOPS_HELM_RENOVATION_MS_TEAMS_WEBHOOK` instead. Without eith
 ## Dependency Updates
 
 Renovate opens pull requests for dependency updates, based on `config:recommended` with a dependency dashboard.
-Nothing is automerged. With `helmUpdateSubChartArchives`, Renovate also replaces the archive in `charts/` when it
-updates the `forecastle` chart.
+Only updates of GitHub Actions (major, minor and patch) are automerged, with a squash merge once the checks passed;
+everything else, such as the `forecastle` chart, waits for a review. With `helmUpdateSubChartArchives`, Renovate also
+replaces the archive in `charts/` when it updates the `forecastle` chart.
 
 When changing the dependency version in `Chart.yaml` by hand, update the lock file and the archive, then commit
 `Chart.yaml`, `Chart.lock`, and the new archive in `charts/` together:
