@@ -10,8 +10,7 @@ Steadforce application dashboard, and exposes it through Istio or, on clusters w
 ## Overview
 
 - Pulls in the `forecastle` chart from the [Stakater chart repository](https://stakater.github.io/stakater-charts)
-  as a dependency. The pinned version is set in `Chart.yaml` and `Chart.lock`, and its archive is committed under
-  `charts/`.
+  as a dependency. The pinned version is set in `Chart.yaml` and `Chart.lock`; the archive is not committed, see Setup.
 - Configures Forecastle with the `STEADFORCE APPS` title and header colors, discovers apps through the
   `ForecastleApp` CRD, and selects ingresses from any namespace.
 - Has no `Namespace` object: the Argo CD Application creates the release namespace (`CreateNamespace=true`) and sets
@@ -40,7 +39,7 @@ All commands run from the repository root.
 | --- | --- |
 | `Chart.yaml` | Declares the `forecastle` chart dependency of this umbrella chart. |
 | `Chart.lock` | Pins the resolved dependency version. |
-| `charts/` | Committed archive of the `forecastle` dependency. |
+| `charts/` | Archive of the `forecastle` dependency from `helm dependency build`, git-ignored. |
 | `values.yaml` | Default ACME domain, Istio ingress gateway namespace, and `applications` subdomain. |
 | `values-subchart-overrides.yaml` | Overrides for the `forecastle` dependency: dashboard config and resources. |
 | `values-local.yaml` | Zero CPU and memory requests and zero CPU limit for the local cluster. |
@@ -81,12 +80,31 @@ or logo), so that the browser doesn't load it from a third party.
 
 ## Hydration
 
-`helm-config.yaml` lists the clusters that load their manifests from the branch `environments/<cluster>`, now only
-`sf-k8s06-dev`. A push to `main` runs `.github/workflows/helm-hydration.yaml`, which renders each environment with its
-value files and the listed APIs (`helm template --include-crds`), and opens a pull request into
-`environments/<cluster>`. Merge it after reviewing the diff, Argo CD deploys from that branch. A new cluster that
-should load hydrated manifests needs an entry in `helm-config.yaml`, with `gateway.networking.k8s.io/v1/HTTPRoute`
-in `apis` if it has the Gateway API.
+`helm-config.yaml` lists the hydration targets: `local`, `sf-k8s01-dev`, `sf-k8s01-prod`, `sf-k8s03-dev`,
+`sf-k8s04-dev`, `sf-k8s05-dev` and `sf-k8s06-dev`. A push to `main` runs `.github/workflows/helm-hydration.yaml`, which
+renders each environment with its value files and the listed APIs (`helm template --include-crds`), and opens a pull
+request into `environments/<cluster>`. Merging such a pull request only updates the branch. **A cluster deploys from the
+branch only when its Argo CD Application points at `environments/<cluster>`** (`path: hydrated-manifests`,
+`directory.recurse`); that is configured outside this repository, in the app-of-apps of the cluster. A cluster whose
+Application still renders this chart (a Helm source with the `prod` tag or `main`) keeps doing so, whatever the branch
+holds. A new cluster that should load hydrated manifests needs an entry in `helm-config.yaml`, with
+`gateway.networking.k8s.io/v1/HTTPRoute` in `apis` if it has the Gateway API and
+`networking.istio.io/v1beta1/VirtualService` if it has Istio.
+
+To switch a cluster from the chart to its branch: merge the first hydration pull request after reviewing the diff, check
+that the hydrated objects equal what Argo CD renders from the chart (render the chart with the live parameters, value
+files and API versions of the cluster and the Helm of Argo CD, and compare per object kind and name; the pipeline's CRD
+annotations `ServerSideApply=true` and sync-wave `-1` are the expected difference), then change the Application of the
+cluster. Do this one cluster at a time.
+
+The value files of an environment are the ones Argo CD used before the move, in the same order: the overrides of the
+subchart, the file of the stage (`values-local.yaml`, `values-development.yaml`, `values-production.yaml`) and the file
+of the cluster, where one exists.
+
+The pipeline renders with the same Helm as Argo CD (`helm-version` in `.github/workflows/helm-hydration.yaml`, 4.3.2 for
+argocd v3.6.2), so the hydrated manifests equal what Argo CD rendered before the move. Change the version together with
+Argo CD: Helm 3 and Helm 4 render some values differently (a null value, for example, is written as `null` by Helm 4
+and left out by Helm 3).
 
 ## Rendering
 
@@ -127,9 +145,37 @@ To render `sf-k8s06-dev` the same way, use `-a gateway.networking.k8s.io/v1/HTTP
 `-a networking.istio.io/v1beta1/VirtualService` makes the `VirtualService` render, as it does on clusters with
 Istio installed.
 
+## Setup
+
+The dependency archive in `charts/` is git-ignored. Install it from `Chart.lock` after cloning and after every pull that
+changes `Chart.lock`; rendering and testing need it. Argo CD and the pipelines do the same (`helm dependency build`), so
+the rendered manifests depend on the commit only. `helm dependency build` needs the dependency repository registered, so
+the commands derive it from `Chart.yaml` the way the pipeline does.
+
+Workbench:
+
+```sh
+ yq 'explode(.) | .dependencies[] | select(.repository == "http*") | .name + " " + .repository' Chart.yaml |
+   while read -r name repo; do helm repo add --force-update "$name" "$repo"; done
+ helm dependency build .
+```
+
+Containerized:
+
+```sh
+ docker run \
+   -e HOME=/tmp \
+   --rm \
+   -u $(id -u) \
+   -v "$(pwd):/apps" \
+   -w /apps \
+   --entrypoint sh \
+   alpine/helm -c 'helm repo add --force-update forecastle https://stakater.github.io/stakater-charts && helm dependency build .'
+```
+
 ## Testing
 
-The dependency archive is committed under `charts/`, so the unit tests run right after cloning:
+Install the dependency archive first (see Setup), then run the unit tests:
 
 ```sh
  docker run \
@@ -174,11 +220,11 @@ Renovate opens pull requests for dependency updates, based on `config:recommende
 Only updates of GitHub Actions (major, minor and patch) are automerged, with a squash merge once the checks passed;
 everything else, such as the `forecastle` chart, waits for a review. The `forecastle` chart gets one pull request for
 each minor and each major version (`separateMultipleMinor`, `separateMultipleMajor`), not one for the newest only, so
-that a version can be reviewed and rolled out on its own. With `helmUpdateSubChartArchives`, Renovate also replaces the
-archive in `charts/` when it updates the `forecastle` chart.
+that a version can be reviewed and rolled out on its own. Renovate changes `Chart.yaml` and `Chart.lock`; the archive is
+not committed.
 
-When changing the dependency version in `Chart.yaml` by hand, update the lock file and the archive, then commit
-`Chart.yaml`, `Chart.lock`, and the new archive in `charts/` together:
+When changing the dependency version in `Chart.yaml` by hand, update the lock file, then commit `Chart.yaml` and
+`Chart.lock` together:
 
 ```sh
  docker run \

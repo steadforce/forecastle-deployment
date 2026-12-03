@@ -4,9 +4,6 @@
     "config:recommended",
     ":dependencyDashboard"
   ],
-  "postUpdateOptions": [
-    "helmUpdateSubChartArchives"
-  ],
   "packageRules": [
     {
       "matchManagers": [
