@@ -31,6 +31,7 @@ data:
       url: https://conduktor.k8s06-dev.steadforce.com
     headerBackground: '#0a283c'
     headerForeground: '#05AB7F'
+    instanceName: null
     namespaceSelector:
       any: true
       matchNames: []

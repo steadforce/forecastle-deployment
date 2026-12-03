@@ -28,7 +28,7 @@ spec:
         group: com.stakater.platform
         provider: stakater
       annotations:
-        checksum/api-config: b119f62b97c696a1c9acd7b006fbf3c98f98629b9a277b7f64d7cbebf747cdea
+        checksum/api-config: 6be7d3d51bc39661fbf93fd83f8db5a5ec42f06ef7c1dfa9607a0014f172f222
     spec:
       containers:
       -
@@ -54,3 +54,4 @@ spec:
         configMap:
           name: forecastle
       serviceAccountName: forecastle
+
