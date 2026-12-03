@@ -10,8 +10,7 @@ Steadforce application dashboard, and exposes it through Istio or, on clusters w
 ## Overview
 
 - Pulls in the `forecastle` chart from the [Stakater chart repository](https://stakater.github.io/stakater-charts)
-  as a dependency. The pinned version is set in `Chart.yaml` and `Chart.lock`, and its archive is committed under
-  `charts/`.
+  as a dependency. The pinned version is set in `Chart.yaml` and `Chart.lock`; the archive is not committed, see Setup.
 - Configures Forecastle with the `STEADFORCE APPS` title and header colors, discovers apps through the
   `ForecastleApp` CRD, and selects ingresses from any namespace.
 - Has no `Namespace` object: the Argo CD Application creates the release namespace (`CreateNamespace=true`) and sets
@@ -40,7 +39,7 @@ All commands run from the repository root.
 | --- | --- |
 | `Chart.yaml` | Declares the `forecastle` chart dependency of this umbrella chart. |
 | `Chart.lock` | Pins the resolved dependency version. |
-| `charts/` | Committed archive of the `forecastle` dependency. |
+| `charts/` | Archive of the `forecastle` dependency from `helm dependency build`, git-ignored. |
 | `values.yaml` | Default ACME domain, Istio ingress gateway namespace, and `applications` subdomain. |
 | `values-subchart-overrides.yaml` | Overrides for the `forecastle` dependency: dashboard config and resources. |
 | `values-local.yaml` | Zero CPU and memory requests and zero CPU limit for the local cluster. |
@@ -137,9 +136,37 @@ To render `sf-k8s06-dev` the same way, use `-a gateway.networking.k8s.io/v1/HTTP
 `-a networking.istio.io/v1beta1/VirtualService` makes the `VirtualService` render, as it does on clusters with
 Istio installed.
 
+## Setup
+
+The dependency archive in `charts/` is git-ignored. Install it from `Chart.lock` after cloning and after every pull that
+changes `Chart.lock`; rendering and testing need it. Argo CD and the pipelines do the same (`helm dependency build`), so
+the rendered manifests depend on the commit only. `helm dependency build` needs the dependency repository registered, so
+the commands derive it from `Chart.yaml` the way the pipeline does.
+
+Workbench:
+
+```sh
+ yq 'explode(.) | .dependencies[] | select(.repository == "http*") | .name + " " + .repository' Chart.yaml |
+   while read -r name repo; do helm repo add --force-update "$name" "$repo"; done
+ helm dependency build .
+```
+
+Containerized:
+
+```sh
+ docker run \
+   -e HOME=/tmp \
+   --rm \
+   -u $(id -u) \
+   -v "$(pwd):/apps" \
+   -w /apps \
+   --entrypoint sh \
+   alpine/helm -c 'helm repo add --force-update forecastle https://stakater.github.io/stakater-charts && helm dependency build .'
+```
+
 ## Testing
 
-The dependency archive is committed under `charts/`, so the unit tests run right after cloning:
+Install the dependency archive first (see Setup), then run the unit tests:
 
 ```sh
  docker run \
@@ -184,11 +211,11 @@ Renovate opens pull requests for dependency updates, based on `config:recommende
 Only updates of GitHub Actions (major, minor and patch) are automerged, with a squash merge once the checks passed;
 everything else, such as the `forecastle` chart, waits for a review. The `forecastle` chart gets one pull request for
 each minor and each major version (`separateMultipleMinor`, `separateMultipleMajor`), not one for the newest only, so
-that a version can be reviewed and rolled out on its own. With `helmUpdateSubChartArchives`, Renovate also replaces the
-archive in `charts/` when it updates the `forecastle` chart.
+that a version can be reviewed and rolled out on its own. Renovate changes `Chart.yaml` and `Chart.lock`; the archive is
+not committed.
 
-When changing the dependency version in `Chart.yaml` by hand, update the lock file and the archive, then commit
-`Chart.yaml`, `Chart.lock`, and the new archive in `charts/` together:
+When changing the dependency version in `Chart.yaml` by hand, update the lock file, then commit `Chart.yaml` and
+`Chart.lock` together:
 
 ```sh
  docker run \

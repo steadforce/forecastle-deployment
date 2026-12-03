@@ -6,3 +6,4 @@ _render_output/
 tests/__snapshot__/
 /test-output.xml
 .debug/
+/charts/
