@@ -20,3 +20,15 @@ tests:
       - matchRegex:
           path: data["config.yaml"]
           pattern: 'url: https://conduktor\.k8s06-dev\.steadforce\.com'
+
+  - it: gives every listed application the icon it serves itself
+    asserts:
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: 'icon: https://argocd\.k8s06-dev\.steadforce\.com/assets/images/logo\.png'
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: 'icon: https://cluster-grafana\.k8s06-dev\.steadforce\.com/public/img/grafana_icon\.svg'
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: 'icon: https://conduktor\.k8s06-dev\.steadforce\.com/favicon\.ico'
