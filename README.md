@@ -90,10 +90,10 @@ The value files of an environment are the ones Argo CD used before the move, in 
 subchart, the file of the stage (`values-local.yaml`, `values-development.yaml`, `values-production.yaml`) and the file
 of the cluster, where one exists.
 
-Rendering by the pipeline (Helm 3.19) differs from rendering by Argo CD (Helm 4) in one point: Helm 4 writes
-`instanceName: null` into the `config.yaml` of the ConfigMap `forecastle`, Helm 3 leaves the key out. Forecastle treats
-both alike, but the checksum annotation of the Deployment changes, so the pod restarts once when a cluster moves to the
-hydrated manifests.
+The pipeline renders with the same Helm as Argo CD (`helm-version` in `.github/workflows/helm-hydration.yaml`, 4.3.2 for
+argocd v3.6.2), so the hydrated manifests equal what Argo CD rendered before the move. Change the version together with
+Argo CD: Helm 3 and Helm 4 render some values differently (a null value, for example, is written as `null` by Helm 4
+and left out by Helm 3).
 
 ## Rendering
 
