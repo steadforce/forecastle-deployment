@@ -14,7 +14,10 @@ Steadforce application dashboard, and exposes it through Istio or, on clusters w
   `charts/`.
 - Configures Forecastle with the `STEADFORCE APPS` title and header colors, discovers apps through the
   `ForecastleApp` CRD, and selects ingresses from any namespace.
-- Creates the release namespace with the `istio-injection: enabled` label.
+- Has no `Namespace` object: the Argo CD Application creates the release namespace (`CreateNamespace=true`) and sets
+  `istio-injection: enabled` and `name` on it (`managedNamespaceMetadata` in the Application of steadops-app-of-apps).
+  A cluster whose namespace is still tracked by Argo CD as a resource of this chart has it pruned once, when the object
+  leaves the manifests, and the Application recreates it (a short interruption of the dashboard).
 - Routes `applications.<domain>` through the `applications-acme` Istio `VirtualService` to the `forecastle`
   Service on port `80`, with an HSTS response header. The `VirtualService` is rendered only when the
   `networking.istio.io/v1beta1/VirtualService` API is available. The `applications-acme-gateway` it references in
