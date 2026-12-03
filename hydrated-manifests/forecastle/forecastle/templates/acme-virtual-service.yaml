@@ -1,0 +1,24 @@
+---
+# Source: forecastle/templates/acme-virtual-service.yaml
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: applications-acme
+  labels:
+    name: "forecastle"
+spec:
+  gateways:
+  - istio-ingress/applications-acme-gateway
+  hosts:
+  - applications.k8s03-dev.steadforce.com
+  http:
+  - headers:
+      response:
+        set:
+          strict-transport-security: max-age=15724800
+    route:
+    - destination:
+        host: forecastle
+        port:
+          number: 80
+
