@@ -80,13 +80,22 @@ or logo), so that the browser doesn't load it from a third party.
 
 ## Hydration
 
-`helm-config.yaml` lists the clusters that load their manifests from the branch `environments/<cluster>`: `local`,
-`sf-k8s01-dev`, `sf-k8s01-prod`, `sf-k8s03-dev`, `sf-k8s04-dev`, `sf-k8s05-dev` and `sf-k8s06-dev`. A push to `main`
-runs `.github/workflows/helm-hydration.yaml`, which renders each environment with its value files and the listed APIs
-(`helm template --include-crds`), and opens a pull request into `environments/<cluster>`. Merge it after reviewing the
-diff, Argo CD deploys from that branch. A new cluster that should load hydrated manifests needs an entry in
-`helm-config.yaml`, with `gateway.networking.k8s.io/v1/HTTPRoute` in `apis` if it has the Gateway API and
+`helm-config.yaml` lists the hydration targets: `local`, `sf-k8s01-dev`, `sf-k8s01-prod`, `sf-k8s03-dev`,
+`sf-k8s04-dev`, `sf-k8s05-dev` and `sf-k8s06-dev`. A push to `main` runs `.github/workflows/helm-hydration.yaml`, which
+renders each environment with its value files and the listed APIs (`helm template --include-crds`), and opens a pull
+request into `environments/<cluster>`. Merging such a pull request only updates the branch. **A cluster deploys from the
+branch only when its Argo CD Application points at `environments/<cluster>`** (`path: hydrated-manifests`,
+`directory.recurse`); that is configured outside this repository, in the app-of-apps of the cluster. A cluster whose
+Application still renders this chart (a Helm source with the `prod` tag or `main`) keeps doing so, whatever the branch
+holds. A new cluster that should load hydrated manifests needs an entry in `helm-config.yaml`, with
+`gateway.networking.k8s.io/v1/HTTPRoute` in `apis` if it has the Gateway API and
 `networking.istio.io/v1beta1/VirtualService` if it has Istio.
+
+To switch a cluster from the chart to its branch: merge the first hydration pull request after reviewing the diff, check
+that the hydrated objects equal what Argo CD renders from the chart (render the chart with the live parameters, value
+files and API versions of the cluster and the Helm of Argo CD, and compare per object kind and name; the pipeline's CRD
+annotations `ServerSideApply=true` and sync-wave `-1` are the expected difference), then change the Application of the
+cluster. Do this one cluster at a time.
 
 The value files of an environment are the ones Argo CD used before the move, in the same order: the overrides of the
 subchart, the file of the stage (`values-local.yaml`, `values-development.yaml`, `values-production.yaml`) and the file

@@ -1,5 +1,8 @@
-# Configuration of the hydration pipeline to render the manifests for the different environments. Every cluster that
-# runs Forecastle loads its manifests from the branch environments/<cluster>.
+# Configuration of the hydration pipeline to render the manifests for the different environments: the clusters that run
+# Forecastle are hydration targets, the pipeline renders them to the branch environments/<cluster>. Listing a cluster
+# here only prepares that branch. A cluster deploys from it when its Argo CD Application points at environments/<cluster>
+# (a separate step in the app-of-apps of the cluster, after the hydrated manifests were checked against what Argo CD
+# renders from the chart); until then the cluster renders the chart itself, with the same value files and Helm.
 # The value files are the ones that Argo CD used before the move, in the same order: the overrides of the subchart,
 # the file of the stage (values-<stage>.yaml, where stage is local, development or production) and the file of the
 # cluster (values-<cluster>.yaml), where the cluster has one. A file that does not exist is not listed.
