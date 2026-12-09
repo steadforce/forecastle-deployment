@@ -7,8 +7,8 @@ metadata:
     app: forecastle
     group: com.stakater.platform
     provider: stakater
-    version: "v1.0.159"
-    chart: "forecastle-v1.0.159"
+    version: "1.2.0"
+    chart: "forecastle-1.2.0"
     release: "forecastle"
     heritage: "Helm"
   name: forecastle
@@ -24,8 +24,8 @@ metadata:
     app: forecastle
     group: com.stakater.platform
     provider: stakater
-    version: "v1.0.159"
-    chart: "forecastle-v1.0.159"
+    version: "1.2.0"
+    chart: "forecastle-1.2.0"
     release: "forecastle"
     heritage: "Helm"
 rules:
@@ -35,8 +35,8 @@ rules:
 - apiGroups: ["networking.k8s.io"]
   resources: ["ingresses"]
   verbs: ["get", "list"]
-- apiGroups: ["route.openshift.io"]
-  resources: ["routes"]
+- apiGroups: ["gateway.networking.k8s.io"]
+  resources: ["httproutes"]
   verbs: ["get", "list"]
 - apiGroups: ["traefik.containo.us"]
   resources: ["ingressroutes"]
@@ -58,8 +58,8 @@ metadata:
     app: forecastle
     group: com.stakater.platform
     provider: stakater
-    version: "v1.0.159"
-    chart: "forecastle-v1.0.159"
+    version: "1.2.0"
+    chart: "forecastle-1.2.0"
     release: "forecastle"
     heritage: "Helm"
 roleRef:
