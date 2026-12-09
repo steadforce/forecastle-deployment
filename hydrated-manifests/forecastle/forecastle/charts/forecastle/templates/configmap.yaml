@@ -9,12 +9,13 @@ metadata:
     app: forecastle
     group: com.stakater.platform
     provider: stakater
-    version: "v1.0.159"
-    chart: "forecastle-v1.0.159"
+    version: "1.2.0"
+    chart: "forecastle-1.2.0"
     release: "forecastle"
     heritage: "Helm"
 data:
   config.yaml: |-
+    basePath: null
     crdEnabled: true
     customApps:
     - group: Platform
