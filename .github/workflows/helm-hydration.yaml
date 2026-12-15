@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   hydration:
-    uses: steadforce/steadops-workflows/.github/workflows/helm-hydration.yaml@v4.5.4
+    uses: steadforce/steadops-workflows/.github/workflows/helm-hydration.yaml@v4.5.5
     with:
       # the Helm of Argo CD (the repo-server of argocd v3.6.2 bundles 4.3.2): the manifests are rendered by the pipeline and
       # by Argo CD with the same Helm. Change it together with Argo CD.
